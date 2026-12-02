@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="Terminal.Gui" Version="2.6.0" />
   </ItemGroup>
 
