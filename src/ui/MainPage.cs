@@ -12,7 +12,8 @@ public class MainPage : Window
     private LateralBar lateralBar = new LateralBar();
     private FrameView content = new FrameView();
 
-    private Label libraryView = new Label();
+    private Label folderLabel = new Label();
+    private LibraryTable musicTable = new LibraryTable();
     private Label exploreView = new Label();
 
     public int CurrentTab { get; private set; }
@@ -35,22 +36,28 @@ public class MainPage : Window
         content.Height = Dim.Fill();
 
         // dans le constructeur
-        libraryView.X = 0;
-        libraryView.Y = 0;
-        libraryView.Width = Dim.Fill();
-        libraryView.Height = Dim.Auto();
-        libraryView.TextFormatter.WordWrap = true;
+        folderLabel.X = 0;
+        folderLabel.Y = Pos.Bottom(musicTable) + 1;
+        folderLabel.Width = Dim.Fill();
+        folderLabel.Height = Dim.Auto();
+        folderLabel.TextFormatter.WordWrap = true;
 
         if (DefaultFolder.TryGetPath(out string path, out string? error))
         {
-            libraryView.Text = $"contenus audio - Dossier de musics : {path}";
+            folderLabel.Text = $"contenus audio - Dossier de musics : {path}";
         }
         else
         {
-            libraryView.Text = $"Erreur : {error}";
+            folderLabel.Text = $"Erreur : {error}";
         }
+
+        // le tableau est sous le texte et remplit le reste
+        musicTable.Y = 0;
+        musicTable.Height = Dim.Fill(4);
+        musicTable.AddRow("Titre 1", "Artiste A", "3:45");
+
         exploreView.Text = "contenu explorateur";
-        content.Add(libraryView, exploreView);
+        content.Add(folderLabel, musicTable, exploreView);
 
         Add(lateralBar, content);
 
@@ -75,7 +82,8 @@ public class MainPage : Window
         }
 
         // definition de la visibilité des deux affichages
-        libraryView.Visible = CurrentTab == 0;
+        folderLabel.Visible = CurrentTab == 0;
+        musicTable.Visible = CurrentTab == 0;
         exploreView.Visible = CurrentTab == 1;
     }
 }
