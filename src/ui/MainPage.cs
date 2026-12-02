@@ -50,7 +50,7 @@ public class MainPage : Window
 
         musicTable.Y = 0;
         musicTable.Height = Dim.Fill(4);
-        musicTable.AddRow("Titre 1", "Artiste A", "3:45");
+        musicTable.AddRow("Titre 1", "Artiste A", "2020", TimeSpan.FromMinutes(3).Add(TimeSpan.FromSeconds(45)), 1024, DateTime.Now);
 
         exploreView.Text = "contenu explorateur";
         content.Add(folderLabel, musicTable, exploreView);
