@@ -24,6 +24,25 @@ public class LibraryTable : TableView
         table.Columns.Add("Date d'ajout", typeof(DateTime));
 
         Table = new DataTableSource(table);
+        Style.ColumnStyles[3] = new ColumnStyle { RepresentationGetter = value => FormatDuration((TimeSpan)value) };
+        Style.ColumnStyles[4] = new ColumnStyle { RepresentationGetter = value => FormatSize((int)value) };
+    }
+
+
+
+    private static string FormatDuration(TimeSpan duration)
+    {
+        return $"{(int)duration.TotalMinutes:00}:{duration.Seconds:00}";
+    }
+
+    private static string FormatSize(int bytes)
+    {
+        if (bytes < 1024 * 1024)
+        {
+            return $"{bytes / 1024} Ko";
+        }
+
+        return $"{bytes / (1024.0 * 1024.0):0.0} Mo";
     }
 
     public void AddRow(string title, string artist, string year, TimeSpan duration, int size, DateTime dateAdded)
