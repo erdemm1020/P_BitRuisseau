@@ -86,13 +86,23 @@ Un fichier importé est copié dans le dossier local, il passe ensuite par la m�
 
 Ce schéma est le plan de départ, je le corrigerai si la structure du code change.
 
+## Prérequis
+
+- **.NET 10 SDK ou plus récent** (le SDK, pas seulement le runtime, pour pouvoir utiliser `dotnet run`).
+  Vérifier la version installée : `dotnet --version`
+- **Git**, pour cloner le dépôt.
+- **Accès Internet au premier lancement** : `dotnet run` télécharge les dépendances
+  (Terminal.Gui 2.6.0 et TagLibSharp 2.3.0) depuis NuGet. Sans réseau, la première compilation échoue.
+- **Des fichiers `.mp3`** dans le dossier `Musique` : pas obligatoires pour lancer l'application,
+  mais sans eux le tableau reste vide et le message « aucune musique » s'affiche.
+
 ## Installation
 
 Pour commencer il faut cloner le repo : 
 ```sh
 git clone https://github.com/erdemm1020/P_BitRuisseau.git
 
-cd P_BitRuisseau
+cd P_BitRuisseau/src
 
 dotnet run
 ```
@@ -131,3 +141,6 @@ J'ai utilisé l'IA (Claude) pour :
 - faire le dessin d'architecture dans le rapport
 - relire mon README par rapport au cahier des charges
 
+
+### 02.12.2026
+Ce jour la, l'IA à été utilisé pour comprendre les livbrairies dans mon projet, mais aussi pour relire mon code, et avoir un code bien structuré, et avec des commentaires simple. 
