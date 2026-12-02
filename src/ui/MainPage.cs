@@ -15,7 +15,14 @@ public class MainPage : Window
     private LibraryTable musicTable = new LibraryTable();
     private Label exploreView = new Label();
 
+    private LocalLibrary localLibrary = new LocalLibrary();
+
     public int CurrentTab { get; private set; }
+
+    private Label emptyLabel = new Label();
+
+    private bool folderOk;
+    private bool hasContents;
 
     public MainPage()
     {
@@ -39,9 +46,26 @@ public class MainPage : Window
         folderLabel.Height = Dim.Auto();
         folderLabel.TextFormatter.WordWrap = true;
 
-        if (DefaultFolder.TryGetPath(out string path, out string? error))
+        emptyLabel.X = 0;
+        emptyLabel.Y = 0;
+        emptyLabel.Width = Dim.Fill();
+        emptyLabel.Height = Dim.Auto();
+        emptyLabel.Text = "Aucune contenu, ajoutez des fichiers audio dans le dossier des musiques";
+
+        folderOk = DefaultFolder.TryGetPath(out string path, out string? error);
+
+        if (folderOk)
         {
             folderLabel.Text = $"contenus audio - Dossier de musics : {path}";
+
+            List<AudioFile> contents = localLibrary.GetContents(path);
+            hasContents = contents.Count > 0;
+
+            foreach (AudioFile audio in contents)
+            {
+                string year = audio.Year == 0 ? "Inconnu" : audio.Year.ToString();
+                musicTable.AddRow(audio.Title, audio.Artist, year, audio.Duration, (int)audio.Size, File.GetCreationTime(audio.Path));
+            }
         }
         else
         {
@@ -50,10 +74,9 @@ public class MainPage : Window
 
         musicTable.Y = 0;
         musicTable.Height = Dim.Fill(4);
-        musicTable.AddRow("Titre 1", "Artiste A", "2020", TimeSpan.FromMinutes(3).Add(TimeSpan.FromSeconds(45)), 1024, DateTime.Now);
 
         exploreView.Text = "contenu explorateur";
-        content.Add(folderLabel, musicTable, exploreView);
+        content.Add(folderLabel, musicTable, emptyLabel, exploreView);
 
         Add(lateralBar, content);
 
@@ -76,7 +99,8 @@ public class MainPage : Window
         }
 
         folderLabel.Visible = CurrentTab == 0;
-        musicTable.Visible = CurrentTab == 0;
+        musicTable.Visible = CurrentTab == 0 && hasContents;
+        emptyLabel.Visible = CurrentTab == 0 && folderOk && !hasContents;
         exploreView.Visible = CurrentTab == 1;
     }
 }
