@@ -1,5 +1,6 @@
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
+using BitRuisseau.Lib;
 
 namespace BitRuisseau.Ui;
 
@@ -31,7 +32,20 @@ public class MainPage : Window
         content.Width = Dim.Fill();
         content.Height = Dim.Fill();
 
-        libraryView.Text = "contenus audio";
+        libraryView.X = 0;
+        libraryView.Y = 0;
+        libraryView.Width = Dim.Fill();
+        libraryView.Height = Dim.Auto();
+        libraryView.TextFormatter.WordWrap = true;
+
+        if (DefaultFolder.TryGetPath(out string path, out string? error))
+        {
+            libraryView.Text = $"contenus audio - Dossier de musics : {path}";
+        }
+        else
+        {
+            libraryView.Text = $"Erreur : {error}";
+        }
         exploreView.Text = "contenu explorateur";
         content.Add(libraryView, exploreView);
 
