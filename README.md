@@ -1,5 +1,15 @@
 # BitRuisseau
 
+## Installer puis lancer l'app
+
+Voici les commades à faire pour lancer l'app :
+
+```sh
+git clone https://github.com/erdemm1020/P_BitRuisseau.git
+cd P_BitRuisseau # (optionnel) : Vous pouvez ausii aller directement dans P_BitRuisseau/src pour faire un 'dotnet run' simple sans préciser le projet
+dotnet run --project src
+```
+
 Médiathèque audio partagée avec un protocole P2P. Projet réalisé à l'ETML, 2ème trimestre, 24 périodes.
 
 ## Informations
