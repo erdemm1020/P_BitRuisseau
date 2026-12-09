@@ -1,6 +1,7 @@
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using BitRuisseau.Lib;
+using Terminal.Gui.Input;
 
 namespace BitRuisseau.Ui;
 
@@ -17,6 +18,8 @@ public class MainPage : Window
 
     private LocalLibrary localLibrary = new LocalLibrary();
 
+    private StatusBar shortcutBar = new StatusBar();
+
     public int CurrentTab { get; private set; }
 
     private Label emptyLabel = new Label();
@@ -24,21 +27,21 @@ public class MainPage : Window
     private bool folderOk;
     private bool hasContents;
 
+
     public MainPage()
     {
         Title = "BitRuisseau";
-
         BorderStyle = 0;
 
         lateralBar.X = 0;
         lateralBar.Y = 0;
         lateralBar.Width = BarWidth;
-        lateralBar.Height = Dim.Fill();
+        lateralBar.Height = Dim.Fill(1);
 
         content.X = Pos.Right(lateralBar);
         content.Y = 0;
         content.Width = Dim.Fill();
-        content.Height = Dim.Fill();
+        content.Height = Dim.Fill(1);
 
         folderLabel.X = 0;
         folderLabel.Y = Pos.Bottom(musicTable) + 1;
@@ -78,7 +81,11 @@ public class MainPage : Window
         exploreView.Text = "contenu explorateur";
         content.Add(folderLabel, musicTable, emptyLabel, exploreView);
 
-        Add(lateralBar, content);
+        shortcutBar.Add(new Shortcut(Key.Tab, "Changer de zone", () => AdvanceFocus(NavigationDirection.Forward, TabBehavior.TabGroup)));
+        shortcutBar.Add(new Shortcut(Key.CursorDown, "Naviguer", null));
+        shortcutBar.Add(new Shortcut(Key.Q.WithCtrl, "Quitter", () => App?.RequestStop()));
+
+        Add(lateralBar, content, shortcutBar);
 
         lateralBar.Menu.ValueChanged += (sender, e) => ShowTab(lateralBar.Menu.SelectedItem);
 
