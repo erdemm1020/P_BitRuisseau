@@ -1,6 +1,6 @@
 # BitRuisseau
 
-## Installer puis lancer l'app
+## Installer puis lancer l'app
 
 Voici les commades à faire pour lancer l'app :
 
