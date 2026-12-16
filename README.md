@@ -1,15 +1,5 @@
 # BitRuisseau
 
-## Installer puis lancer l'app
-
-Voici les commades à faire pour lancer l'app :
-
-```sh
-git clone https://github.com/erdemm1020/P_BitRuisseau.git
-cd P_BitRuisseau # (optionnel) : Vous pouvez ausii aller directement dans P_BitRuisseau/src pour faire un 'dotnet run' simple sans préciser le projet
-dotnet run --project src
-```
-
 Médiathèque audio partagée avec un protocole P2P. Projet réalisé à l'ETML, 2ème trimestre, 24 périodes.
 
 ## Informations
@@ -42,13 +32,13 @@ Pédagogiques
 
 | # | User story | Critères d'acceptation |
 |---|---|---|
-| US1 | En tant qu' utilisateur, je veux choisir et voir où sont mes contenus locaux, afin de retrouver mes fichiers audio dans l'application. | - Au tout premier démarrage, un message m'invite à choisir un dossier- Au démarrage, j'arrive sur la page principale qui affiche le ou les dossiers choisis- Aux redémarrages, le dernier choix est retenu- Je peux changer de dossier plus tard- Si le dossier n'existe plus, un message d'erreur s'affiche |
-| US2 | En tant qu' utilisateur, je veux voir la liste de mes contenus locaux, afin de savoir ce que je possède. | - Chaque contenu affiche le titre, l'artiste, l'année, la durée et la taille du fichier- La durée (mm:ss) et la taille (Ko/Mo) sont lisibles- Un dossier vide affiche « Aucun contenu » |
-| US3 | En tant qu' utilisateur, je veux voir les médiathèques disponibles et consulter le contenu de l'une d'elles, afin de découvrir ce que les autres partagent. | - La liste des médiathèques du réseau s'affiche- Je peux actualiser la liste- Je peux ouvrir une médiathèque et voir ses contenus- Un message s'affiche si aucune médiathèque n'est trouvée ou si l'une devient injoignable |
-| US4 | En tant qu' utilisateur, je veux importer un son d'une médiathèque distante dans ma médiathèque locale, afin de pouvoir l'écouter même quand la médiathèque distante est arrêtée. | - Je peux lancer l'import depuis la liste d'une médiathèque distante- Le fichier est copié dans mon dossier local et apparaît dans ma liste- Il reste lisible quand la médiathèque distante est éteinte- Un message s'affiche si l'import échoue (connexion coupée, fichier déjà présent) |
-| US5 | En tant qu' utilisateur, je veux lire un contenu de ma médiathèque, afin de l'écouter ou le regarder. | - Je peux lancer la lecture depuis la liste- Je peux mettre en pause, reprendre et arrêter- Le titre en cours de lecture est affiché- Un fichier illisible affiche un message sans planter l'application |
-| US6 | En tant qu' utilisateur, je veux que ma médiathèque apparaisse sur le réseau, afin de laisser les autres consulter et importer mes contenus. | - Au démarrage, ma médiathèque est annoncée sur le réseau- Un autre utilisateur la voit dans sa liste des médiathèques- Il peut consulter mes contenus (titre, artiste, année, durée, taille)- Quand je ferme l'application, elle disparaît de sa liste |
-| US7 | En tant qu' utilisateur, je veux trier ou rechercher dans ma liste de contenus, afin de trouver un titre sans tout parcourir. | - Je peux trier par titre, artiste, année, durée ou taille- Je peux filtrer en tapant du texte (titre ou artiste)- « Aucun résultat » s'affiche si rien ne correspond- Effacer la recherche ramène la liste complète |
+| US1 | En tant qu'utilisateur, je veux définir le dossier qui contient ma musique, afin que l'application affiche mes fichiers. | • Au premier démarrage, une fenêtre me demande de choisir le dossier. Je parcours mes dossiers et je valide • Si je ferme la fenêtre sans choisir, l'application utilise le dossier Musique situé à côté d'elle • Le chemin du dossier utilisé est affiché sous la liste • Aux démarrages suivants, l'application reprend le même dossier sans me le redemander • Avec Ctrl+O, je peux choisir un autre dossier, et la liste se met à jour • Si le dossier n'existe plus, un message me l'indique et la fenêtre de choix s'ouvre |
+| US2 | En tant qu'utilisateur, je veux voir la liste de mes contenus locaux, afin de savoir ce que je possède. | • Chaque contenu affiche : Titre, Artiste, Année, Durée, Taille du fichier • La durée et la taille sont lisibles (mm:ss, Ko/Mo) • Un dossier vide affiche un message « Aucun contenu » |
+| US3 | En tant qu'utilisateur, je veux voir les médiathèques disponibles et consulter le contenu de l'une d'elles, afin de découvrir ce que les autres partagent. | • La liste des médiathèques disponibles sur le réseau s'affiche • Je peux actualiser la liste • Je peux ouvrir une médiathèque et voir ses contenus • Si aucune médiathèque n'est trouvée, ou si l'une devient injoignable, un message s'affiche |
+| US4 | En tant qu'utilisateur, je veux importer un son d'une médiathèque distante dans ma médiathèque locale, afin de pouvoir l'écouter même quand la médiathèque distante est arrêtée. | • Je peux lancer l'import depuis la liste d'une médiathèque distante • Le fichier est copié dans mon dossier local et apparaît dans ma liste • Il reste lisible quand la médiathèque distante est éteinte • Un échec d'import (connexion coupée, fichier déjà présent) affiche un message |
+| US5 | En tant qu'utilisateur, je veux lire un contenu de ma médiathèque, afin de l'écouter. | • Je peux lancer la lecture d'un contenu depuis la liste • Je peux mettre en pause, reprendre et arrêter • Le titre en cours de lecture est affiché • Un fichier illisible affiche un message sans faire planter l'application |
+| US6 | En tant qu'utilisateur, je veux que ma médiathèque apparaisse sur le réseau, afin de laisser les autres consulter et importer mes contenus. | • Au démarrage, ma médiathèque est annoncée sur le réseau • Un autre utilisateur la voit dans sa liste des médiathèques disponibles • Il peut consulter mes contenus (Titre, Artiste, Année, Durée, Taille) • Quand je ferme l'application, ma médiathèque disparaît de sa liste |
+| US7 | En tant qu'utilisateur, je veux trier ou rechercher dans ma liste de contenus, afin de trouver un titre sans tout parcourir. | • Je peux trier par Titre, Artiste, Année, Durée ou Taille • Je peux filtrer la liste en tapant du texte (titre ou artiste) • Si rien ne correspond, un message « Aucun résultat » s'affiche • Effacer la recherche ramène la liste complète |
 
 L'US7 n'est pas dans le cahier des charges, elle ne sera faite que s'il reste du temps.
 
@@ -153,4 +143,4 @@ J'ai utilisé l'IA (Claude) pour :
 
 
 ### 02.12.2026
-Ce jour la, l'IA à été utilisé pour comprendre les livbrairies dans mon projet, mais aussi pour relire mon code, et avoir un code bien structuré, et avec des commentaires simple. 
+Ce jour la, l'IA à été utilisé pour comprendre les livbrairies dans mon projet, mais aussi pour relire mon code, et avoir un code bien structuré, et avec des commentaires simple.
