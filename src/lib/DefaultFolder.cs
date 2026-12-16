@@ -2,27 +2,16 @@ namespace BitRuisseau.Lib;
 
 public static class DefaultFolder
 {
-    static readonly string Path_ = Path.Combine(AppContext.BaseDirectory, "Musique");
-    static readonly string Marker = Path.Combine(AppContext.BaseDirectory, ".initpbitruisseau");
+    public static readonly string DefaultPath = Path.Combine(AppContext.BaseDirectory, "Musique");
+    static readonly string SaveFile = Path.Combine(AppContext.BaseDirectory, ".initpbitruisseau");
 
-    public static bool TryGetPath(out string path, out string? error)
+    public static string Load()
     {
-        path = Path_;
-        error = null;
+        return File.Exists(SaveFile) ? File.ReadAllText(SaveFile) : "";
+    }
 
-        if (!File.Exists(Marker))
-        {
-            Directory.CreateDirectory(Path_);
-            File.WriteAllText(Marker, "");
-            return true;
-        }
-
-        if (!Directory.Exists(Path_))
-        {
-            error = $"Le dossier {Path_} n'existe plus ou n'est pas accessbile, vérifiez qu'il se trouve dans le même repertoire que l'exécutable puis relancez l'application.";
-            return false;
-        }
-
-        return true;
+    public static void Save(string path)
+    {
+        File.WriteAllText(SaveFile, path);
     }
 }

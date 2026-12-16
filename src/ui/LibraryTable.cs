@@ -50,4 +50,10 @@ public class LibraryTable : TableView
         table.Rows.Add(title, artist, year, duration, size, dateAdded);
         Update();
     }
+    public void ClearRows()
+    {
+        table.Rows.Clear();
+        Value = null;
+        Update();
+    }
 }

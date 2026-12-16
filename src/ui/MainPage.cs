@@ -58,26 +58,7 @@ public class MainPage : Window
         emptyLabel.Height = Dim.Auto();
         emptyLabel.Text = "Aucune contenu, ajoutez des fichiers audio dans le dossier des musiques";
 
-        folderOk = DefaultFolder.TryGetPath(out string path, out string? error);
-
-        if (folderOk)
-        {
-            folderLabel.Text = $"contenus audio - Dossier de musics : {path}";
-
-            List<AudioFile> contents = localLibrary.GetContents(path);
-            audioFiles = contents;
-            hasContents = contents.Count > 0;
-
-            foreach (AudioFile audio in contents)
-            {
-                string year = audio.Year == 0 ? "Inconnu" : audio.Year.ToString();
-                musicTable.AddRow(audio.Title, audio.Artist, year, audio.Duration, (int)audio.Size, File.GetCreationTime(audio.Path));
-            }
-        }
-        else
-        {
-            folderLabel.Text = $"Erreur : {error}";
-        }
+        Initialized += (sender, e) => LoadStartFolder();
 
         musicTable.Y = 0;
         musicTable.Height = Dim.Fill(5);
@@ -97,6 +78,7 @@ public class MainPage : Window
         shortcutBar.Add(new Shortcut(Key.Enter, "Lire", null));
         shortcutBar.Add(new Shortcut(Key.P.WithCtrl, "Pause/Reprise", () => TogglePause()));
         shortcutBar.Add(new Shortcut(Key.X.WithCtrl, "Arrêter", () => StopPlayback()));
+        shortcutBar.Add(new Shortcut(Key.O.WithCtrl, "Dossier", () => ChangeFolder()));
 
         Add(lateralBar, content, shortcutBar);
 
@@ -170,5 +152,69 @@ public class MainPage : Window
             player.Dispose();
         }
         base.Dispose(disposing);
+    }
+    
+    private void LoadStartFolder()
+    {
+        string saved = DefaultFolder.Load();
+
+        if (Directory.Exists(saved))
+        {
+            ShowFolder(saved);
+            return;
+        }
+
+        if (saved != "")
+        {
+            MessageBox.ErrorQuery(App!, "Dossier introuvable", saved, "OK");
+        }
+
+        string folder = AskFolder() ?? DefaultFolder.DefaultPath;
+        Directory.CreateDirectory(folder);
+        DefaultFolder.Save(folder);
+        ShowFolder(folder);
+    }
+
+    private void ChangeFolder()
+    {
+        string? folder = AskFolder();
+        if (folder is null) return;
+
+        DefaultFolder.Save(folder);
+        ShowFolder(folder);
+    }
+
+    private string? AskFolder()
+    {
+        using OpenDialog dialog = new OpenDialog
+        {
+            Title = "Choisir le dossier de musique",
+            OpenMode = OpenMode.Directory
+        };
+        App!.Run(dialog);
+
+        return dialog.Canceled ? null : dialog.Path;
+    }
+
+    private void ShowFolder(string path)
+    {
+        audioFiles = localLibrary.GetContents(path);
+        hasContents = audioFiles.Count > 0;
+        folderOk = true;
+        folderLabel.Text = $"Dossier de musique : {path}";
+
+        musicTable.ClearRows();
+        foreach (AudioFile audio in audioFiles)
+        {
+            string year = audio.Year == 0 ? "Inconnu" : audio.Year.ToString();
+            musicTable.AddRow(audio.Title, audio.Artist, year, audio.Duration, (int)audio.Size, File.GetCreationTime(audio.Path));
+        }
+
+        if (hasContents)
+        {
+            musicTable.SetSelection(0, 0, false, null);
+        }
+
+        ShowTab(CurrentTab);
     }
 }
