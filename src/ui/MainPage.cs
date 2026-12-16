@@ -31,6 +31,7 @@ public class MainPage : Window
     private AudioPlayer player = new AudioPlayer();
     private List<AudioFile> audioFiles = new List<AudioFile>();
     private Label nowPlayingLabel = new Label();
+    private string currentTitle = "";
 
 
     public MainPage()
@@ -78,6 +79,8 @@ public class MainPage : Window
 
         exploreView.Text = "contenu explorateur";
         content.Add(folderLabel, musicTable, emptyLabel, exploreView, nowPlayingLabel);
+
+        musicTable.KeyBindings.Remove(Key.P.WithCtrl);
 
         shortcutBar.Add(new Shortcut(Key.Tab, "Changer de zone", () => AdvanceFocus(NavigationDirection.Forward, TabBehavior.TabGroup)));
         shortcutBar.Add(new Shortcut(Key.CursorDown, "Naviguer", null));
@@ -130,7 +133,8 @@ public class MainPage : Window
 
         if (player.TryPlay(audio.Path, out string? playError))
         {
-            nowPlayingLabel.Text = $"En lecture : {audio.Title} - {audio.Artist}";
+            currentTitle = $"{audio.Title} - {audio.Artist}";
+            nowPlayingLabel.Text = $"En lecture : {currentTitle}";
         }
         else
         {
@@ -144,12 +148,12 @@ public class MainPage : Window
         if (player.IsPlaying)
         {
             player.Pause();
-            nowPlayingLabel.Text = "En pause";
+            nowPlayingLabel.Text = $"En pause : {currentTitle}";
         }
         else if (player.IsPaused)
         {
             player.Resume();
-            nowPlayingLabel.Text = "Lecture reprise";
+            nowPlayingLabel.Text = $"En lecture : {currentTitle}";
         }
     }
 
@@ -169,7 +173,7 @@ public class MainPage : Window
         }
         base.Dispose(disposing);
     }
-    
+
     // au démarrage : reprend le dossier enregistré, sinon demande d'en choisir un
     private void LoadStartFolder()
     {
