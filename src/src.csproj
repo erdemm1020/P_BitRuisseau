@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Nethermind.Libp2p" Version="1.2.3" />
     <PackageReference Include="SoundFlow" Version="1.4.2" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="Terminal.Gui" Version="2.6.0" />
