@@ -5,6 +5,7 @@ using Multiformats.Address;
 using Music.V1;
 using Nethermind.Libp2p;
 using Nethermind.Libp2p.Core;
+using Nethermind.Libp2p.Core.Dto;
 using Nethermind.Libp2p.Core.Discovery;
 using Nethermind.Libp2p.Protocols;
 
@@ -16,6 +17,7 @@ public class Network : IDisposable
 {
     const string ProtocolId = "/bitruisseau/1.0.0";
     const int ChunkSize = 256 * 1024;
+    static readonly string KeyFile = Path.Combine(AppContext.BaseDirectory, ".peerkey");
 
     private ServiceProvider? provider;
     private ILocalPeer? localPeer;
@@ -37,7 +39,7 @@ public class Network : IDisposable
                 ProtocolId, HandleRequest, maxMessageSize: 1024 * 1024))
             .BuildServiceProvider();
 
-        localPeer = provider.GetRequiredService<IPeerFactory>().Create();
+        localPeer = provider.GetRequiredService<IPeerFactory>().Create(LoadOrCreateIdentity());
         await localPeer.StartListenAsync([Multiaddress.Decode("/ip4/0.0.0.0/tcp/0")]);
         MyPeerId = localPeer.Identity.PeerId.ToString();
 
@@ -60,6 +62,24 @@ public class Network : IDisposable
         _ = mdns.StartDiscoveryAsync(localPeer.ListenAddresses.ToList(), stop.Token);
 
         _ = Task.Run(CheckOthersLoop);
+    }
+
+    private static Identity LoadOrCreateIdentity()
+    {
+        if (File.Exists(KeyFile))
+        {
+            try
+            {
+                return new Identity(PrivateKey.Parser.ParseFrom(File.ReadAllBytes(KeyFile)));
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        Identity identity = new Identity();
+        File.WriteAllBytes(KeyFile, identity.PrivateKey!.ToByteArray());
+        return identity;
     }
 
     public List<PeerInfo> GetOthers()
