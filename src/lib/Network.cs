@@ -1,4 +1,5 @@
 using System.Net.NetworkInformation;
+using System.Net.Quic;
 using Google.Protobuf;
 using Microsoft.Extensions.DependencyInjection;
 using Multiformats.Address;
@@ -34,17 +35,27 @@ public class Network : IDisposable
 
     public string MyPeerId { get; private set; } = "";
 
+    public string Transport { get; private set; } = "";
+
     public event Action? PeersChanged;
 
     public async Task ConnectAsync()
     {
+        bool useQuic = QuicConnection.IsSupported;
+        Transport = useQuic ? "QUIC (UDP)" : "TCP";
+
         provider = new ServiceCollection()
-            .AddLibp2p(builder => builder.AddRequestResponseProtocol<Request, Response>(
-                ProtocolId, HandleRequest, maxMessageSize: 1024 * 1024))
+            .AddLibp2p(builder =>
+            {
+                if (useQuic) builder = builder.WithQuic();
+                return builder.AddRequestResponseProtocol<Request, Response>(
+                    ProtocolId, HandleRequest, maxMessageSize: 1024 * 1024);
+            })
             .BuildServiceProvider();
 
         localPeer = provider.GetRequiredService<IPeerFactory>().Create(LoadOrCreateIdentity());
-        await localPeer.StartListenAsync([Multiaddress.Decode("/ip4/0.0.0.0/tcp/0")]);
+        string listenAddress = useQuic ? "/ip4/0.0.0.0/udp/0/quic-v1" : "/ip4/0.0.0.0/tcp/0";
+        await localPeer.StartListenAsync([Multiaddress.Decode(listenAddress)]);
         MyPeerId = localPeer.Identity.PeerId.ToString();
 
         IPeerStore store = provider.GetRequiredService<IPeerStore>();

@@ -293,7 +293,7 @@ public class MainPage : Window
             : $"{peerList.Count} médiathèque(s) détectée(s)  ·  Tab puis Entrée : consulter";
         SetExploreHeader(
             $"● Connecté en tant que {Network.MyName}  ·  Ctrl+K : se déconnecter",
-            $"Peer ID : {network.MyPeerId}",
+            $"Peer ID : {network.MyPeerId}  ·  {network.Transport}",
             others,
             message);
         UpdateExploreVisibility();
