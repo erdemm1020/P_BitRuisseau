@@ -8,10 +8,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Blake3" Version="3.1.0" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="All" />
     <PackageReference Include="Nethermind.Libp2p" Version="1.2.3" />
     <PackageReference Include="SoundFlow" Version="1.4.2" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="Terminal.Gui" Version="2.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="music.proto" GrpcServices="None" />
   </ItemGroup>
 
 </Project>
