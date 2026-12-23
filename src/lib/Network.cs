@@ -27,6 +27,7 @@ public class Network : IDisposable
 
     private readonly Dictionary<string, Multiaddress[]> others = new Dictionary<string, Multiaddress[]>();
     private readonly Dictionary<string, string> names = new Dictionary<string, string>();
+    private readonly HashSet<string> loadingNames = new HashSet<string>();
 
     public Func<List<AudioFile>> GetMySongs = () => new List<AudioFile>();
 
@@ -94,7 +95,10 @@ public class Network : IDisposable
 
         lock (others)
         {
-            return others.Select(p => MakePeerInfo(p.Key, names.GetValueOrDefault(p.Key, ""), p.Value, myIps)).ToList();
+            return others
+                .Where(p => names.GetValueOrDefault(p.Key, "") != "")
+                .Select(p => MakePeerInfo(p.Key, names[p.Key], p.Value, myIps))
+                .ToList();
         }
     }
 
@@ -109,7 +113,7 @@ public class Network : IDisposable
 
         string ip = ips.FirstOrDefault() ?? "IP inconnue";
         bool isThisComputer = ips.Any(i => myIps.Contains(i));
-        return new PeerInfo(id, name == "" ? "(sans nom)" : name, ip, isThisComputer);
+        return new PeerInfo(id, name, ip, isThisComputer);
     }
 
     private Task<Response> HandleRequest(Request request, ISessionContext context)
@@ -226,6 +230,11 @@ public class Network : IDisposable
 
     private async Task LoadNameAsync(string peerId)
     {
+        lock (others)
+        {
+            if (!loadingNames.Add(peerId)) return;
+        }
+
         try
         {
             Request request = new Request { SearchRequest = new SearchRequest { Query = "" } };
@@ -241,6 +250,10 @@ public class Network : IDisposable
         }
         catch (Exception)
         {
+        }
+        finally
+        {
+            lock (others) { loadingNames.Remove(peerId); }
         }
     }
 
@@ -297,7 +310,7 @@ public class Network : IDisposable
                     await localPeer!.DialAsync(peer.Value, timeout.Token);
                     bool knowsName;
                     lock (others) { knowsName = names.ContainsKey(peer.Key); }
-                    if (!knowsName) await LoadNameAsync(peer.Key);
+                    if (!knowsName) _ = LoadNameAsync(peer.Key);
                 }
                 catch (Exception)
                 {
