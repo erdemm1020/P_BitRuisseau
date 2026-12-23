@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
 using Music.V1;
 using Terminal.Gui.ViewBase;
@@ -36,8 +35,9 @@ public class MainPage : Window
 
     private Network? network;
 
-    private ListView exploreList = new ListView();
-    private ObservableCollection<string> exploreItems = new ObservableCollection<string>();
+    private PeerTable peerTable = new PeerTable();
+    private RemoteSongTable remoteTable = new RemoteSongTable();
+    private string[] exploreLines = new string[4];
     private List<PeerInfo> peerList = new List<PeerInfo>();
     private List<Song> remoteSongs = new List<Song>();
     private PeerInfo? openedPeer;
@@ -88,13 +88,9 @@ public class MainPage : Window
         exploreView.Y = 0;
         exploreView.Width = Dim.Fill();
         exploreView.Height = 4;
-        exploreList.X = 0;
-        exploreList.Y = 4;
-        exploreList.Width = Dim.Fill();
-        exploreList.Height = Dim.Fill();
-        exploreList.SetSource(exploreItems);
-        exploreList.Accepted += (sender, e) => OpenSelected();
-        exploreList.KeyDown += (sender, key) =>
+        peerTable.Accepted += (sender, e) => OpenPeer();
+        remoteTable.Accepted += (sender, e) => ImportSong();
+        remoteTable.KeyDown += (sender, key) =>
         {
             if (key == Key.Esc)
             {
@@ -106,7 +102,7 @@ public class MainPage : Window
 
         hangupSignal = PosixSignalRegistration.Create(PosixSignal.SIGHUP, context => LeaveNetwork());
         terminateSignal = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => LeaveNetwork());
-        content.Add(folderLabel, musicTable, emptyLabel, exploreView, exploreList, nowPlayingLabel);
+        content.Add(folderLabel, musicTable, emptyLabel, exploreView, peerTable, remoteTable, nowPlayingLabel);
 
         musicTable.KeyBindings.Remove(Key.P.WithCtrl);
 
@@ -118,6 +114,7 @@ public class MainPage : Window
         shortcutBar.Add(new Shortcut(Key.X.WithCtrl, "Arrêter", () => StopPlayback()));
         shortcutBar.Add(new Shortcut(Key.O.WithCtrl, "Dossier", () => ChangeFolder()));
         shortcutBar.Add(new Shortcut(Key.K.WithCtrl, "Connexion", () => ToggleConnection()));
+        shortcutBar.Add(new Shortcut(Key.R.WithCtrl, "Actualiser", () => RefreshExplore()));
 
         Add(lateralBar, content, shortcutBar);
 
@@ -142,8 +139,7 @@ public class MainPage : Window
         folderLabel.Visible = CurrentTab == 0;
         musicTable.Visible = CurrentTab == 0 && hasContents;
         emptyLabel.Visible = CurrentTab == 0 && folderOk && !hasContents;
-        exploreView.Visible = CurrentTab == 1;
-        exploreList.Visible = CurrentTab == 1;
+        UpdateExploreVisibility();
         nowPlayingLabel.Visible = CurrentTab == 0;
     }
     private void PlaySelected()
@@ -211,11 +207,11 @@ public class MainPage : Window
         if (network is not null)
         {
             LeaveNetwork();
-            ShowExplore();
+            ShowExplore("");
             return;
         }
 
-        exploreView.Text = "Connexion en cours...";
+        SetExploreHeader("Connexion en cours...", "", "", "");
         Network newNetwork = new Network();
         newNetwork.GetMySongs = () => audioFiles;
         newNetwork.PeersChanged += () => App?.Invoke(() => ShowExplore());
@@ -228,104 +224,153 @@ public class MainPage : Window
         catch (Exception ex)
         {
             newNetwork.Dispose();
-            App?.Invoke(() => exploreView.Text = $"Connexion impossible : {ex.Message}");
+            App?.Invoke(() => ShowExplore($"Connexion impossible : {ex.Message}"));
             return;
         }
 
-        App?.Invoke(() => ShowExplore());
+        App?.Invoke(() => ShowExplore(""));
     }
 
-    private void ShowExplore()
+    private void SetExploreHeader(string line1, string line2, string line3, string message)
+    {
+        exploreLines[0] = line1;
+        exploreLines[1] = line2;
+        exploreLines[2] = line3;
+        exploreLines[3] = message;
+        exploreView.Text = string.Join("\n", exploreLines);
+    }
+
+    private void SetExploreMessage(string message)
+    {
+        exploreLines[3] = message;
+        exploreView.Text = string.Join("\n", exploreLines);
+    }
+
+    private void UpdateExploreVisibility()
+    {
+        exploreView.Visible = CurrentTab == 1;
+        peerTable.Visible = CurrentTab == 1 && openedPeer is null && peerList.Count > 0;
+        remoteTable.Visible = CurrentTab == 1 && openedPeer is not null;
+    }
+
+    private void ShowExplore(string? message = null)
     {
         if (openedPeer is not null) return;
+        message ??= exploreLines[3] ?? "";
 
-        exploreItems.Clear();
+        int row = peerTable.SelectedRow;
+        string? selectedId = row < peerList.Count ? peerList[row].Id : null;
+
+        peerTable.ClearRows();
         if (network is null)
         {
-            exploreView.Text = "Vous n'êtes pas connecté.\nAppuyez sur Ctrl+K pour vous connecter.";
+            peerList = new List<PeerInfo>();
+            SetExploreHeader("○ Non connecté", "Appuyez sur Ctrl+K pour vous connecter et voir les médiathèques des autres.", "", message);
+            UpdateExploreVisibility();
             return;
         }
 
         peerList = network.GetOthers();
         foreach (PeerInfo peer in peerList)
         {
-            string where = peer.IsThisComputer ? $"{peer.Ip} (cet ordinateur)" : peer.Ip;
-            exploreItems.Add($"{peer.Name}  -  {where}  -  {peer.Id}");
+            peerTable.AddRow(peer);
         }
-        if (peerList.Count > 0) exploreList.SelectedItem = 0;
+        UpdateExploreVisibility();
+        if (peerList.Count > 0)
+        {
+            int keep = peerList.FindIndex(p => p.Id == selectedId);
+            peerTable.SelectRow(keep >= 0 ? keep : 0);
+        }
 
         string others = peerList.Count == 0
-            ? "Aucun autre pair trouvé pour le moment."
-            : $"Autres pairs ({peerList.Count}) - Tab puis Entrée pour voir leur librairie :";
-        exploreView.Text = $"Connecté (Ctrl+K pour se déconnecter)\nMon nom : {Network.MyName}\nMon peer ID : {network.MyPeerId}\n{others}";
+            ? "Aucune médiathèque trouvée pour le moment, les pairs apparaissent automatiquement."
+            : $"{peerList.Count} médiathèque(s) détectée(s)  ·  Tab puis Entrée : consulter";
+        SetExploreHeader(
+            $"● Connecté en tant que {Network.MyName}  ·  Ctrl+K : se déconnecter  ·  Ctrl+R : actualiser",
+            $"Peer ID : {network.MyPeerId}",
+            others,
+            message);
+        UpdateExploreVisibility();
     }
 
-    private void OpenSelected()
+    private async void RefreshExplore()
     {
-        int? index = exploreList.SelectedItem;
-        if (index is null || network is null) return;
+        if (network is null || openedPeer is not null) return;
 
-        if (openedPeer is null) OpenPeer(index.Value);
-        else ImportSong(index.Value);
+        SetExploreMessage("Actualisation...");
+        await network.RefreshAsync();
+        App?.Invoke(() => ShowExplore("Liste actualisée"));
     }
 
-    private async void OpenPeer(int index)
+    private async void OpenPeer()
     {
-        if (index < 0 || index >= peerList.Count) return;
-        PeerInfo peer = peerList[index];
+        int row = peerTable.SelectedRow;
+        if (row < 0 || row >= peerList.Count || network is null) return;
+        PeerInfo peer = peerList[row];
 
-        exploreView.Text = "Demande de la librairie...";
+        SetExploreMessage($"Chargement de la médiathèque de {peer.Name}...");
         try
         {
-            List<Song> songs = await network!.GetSongsAsync(peer.Id);
+            List<Song> songs = await network.GetSongsAsync(peer.Id);
             App?.Invoke(() =>
             {
                 openedPeer = peer;
                 remoteSongs = songs;
                 ShowRemoteSongs("");
+                remoteTable.SetFocus();
             });
         }
         catch (Exception)
         {
-            App?.Invoke(() => exploreView.Text = "Ce pair est injoignable ou n'a pas répondu");
+            App?.Invoke(() => SetExploreMessage($"La médiathèque de {peer.Name} est injoignable."));
         }
     }
 
-    private void ShowRemoteSongs(string message)
+    private void ShowRemoteSongs(string message, int selectRow = 0)
     {
-        exploreItems.Clear();
+        remoteTable.ClearRows();
         foreach (Song song in remoteSongs)
         {
             bool alreadyHere = File.Exists(Path.Combine(currentFolder, Path.GetFileName(song.FileName)));
-            exploreItems.Add($"{song.Title} - {song.Artist}" + (alreadyHere ? " [déjà dans ma médiathèque]" : ""));
+            remoteTable.AddRow(song, alreadyHere);
         }
-        if (remoteSongs.Count > 0) exploreList.SelectedItem = 0;
+        UpdateExploreVisibility();
+        if (remoteSongs.Count > 0) remoteTable.SelectRow(selectRow);
 
-        string title = remoteSongs.Count == 0 ? "Ce pair n'a aucun son" : $"{remoteSongs.Count} son(s) chez {openedPeer!.Name}";
-        exploreView.Text = $"{title}\nEntrée pour importer, Échap pour revenir\n{message}";
+        string count = remoteSongs.Count == 0
+            ? "Cette médiathèque ne partage aucun titre."
+            : $"{remoteSongs.Count} titre(s) partagé(s)  ·  Entrée : ajouter à ma médiathèque";
+        SetExploreHeader(
+            "← Échap : retour à l'Explorer",
+            $"Médiathèque de {openedPeer!.Name}  ·  {openedPeer.Ip}  ·  en ligne",
+            count,
+            message);
+        UpdateExploreVisibility();
     }
 
-    private async void ImportSong(int index)
+    private async void ImportSong()
     {
-        if (index < 0 || index >= remoteSongs.Count || openedPeer is null) return;
-        Song song = remoteSongs[index];
+        int row = remoteTable.SelectedRow;
+        if (row < 0 || row >= remoteSongs.Count || openedPeer is null || network is null) return;
+        Song song = remoteSongs[row];
         PeerInfo peer = openedPeer;
+        int selectRow = row;
 
-        exploreView.Text = $"Import en cours : {song.Title}...";
+        SetExploreMessage($"Import en cours : {song.Title}...");
         try
         {
-            await network!.DownloadAsync(peer.Id, song, currentFolder);
+            await network.DownloadAsync(peer.Id, song, currentFolder);
             App?.Invoke(() =>
             {
                 ShowFolder(currentFolder);
-                ShowRemoteSongs($"Import terminé : {song.Title}");
+                ShowRemoteSongs($"Import terminé : {song.Title}", selectRow);
             });
         }
         catch (Exception ex)
         {
             App?.Invoke(() =>
             {
-                ShowRemoteSongs("");
+                ShowRemoteSongs("", selectRow);
                 MessageBox.ErrorQuery(App!, "Import impossible", ex.Message, "OK");
             });
         }
@@ -335,7 +380,8 @@ public class MainPage : Window
     {
         if (openedPeer is null) return;
         openedPeer = null;
-        ShowExplore();
+        ShowExplore("");
+        peerTable.SetFocus();
     }
 
     private void LoadStartFolder()

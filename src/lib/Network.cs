@@ -11,7 +11,7 @@ using Nethermind.Libp2p.Protocols;
 
 namespace BitRuisseau.Lib;
 
-public record PeerInfo(string Id, string Name, string Ip, bool IsThisComputer);
+public record PeerInfo(string Id, string Name, int Count, string Ip, bool IsThisComputer);
 
 public class Network : IDisposable
 {
@@ -27,6 +27,7 @@ public class Network : IDisposable
 
     private readonly Dictionary<string, Multiaddress[]> others = new Dictionary<string, Multiaddress[]>();
     private readonly Dictionary<string, string> names = new Dictionary<string, string>();
+    private readonly Dictionary<string, int> counts = new Dictionary<string, int>();
     private readonly HashSet<string> loadingNames = new HashSet<string>();
 
     public Func<List<AudioFile>> GetMySongs = () => new List<AudioFile>();
@@ -97,12 +98,12 @@ public class Network : IDisposable
         {
             return others
                 .Where(p => names.GetValueOrDefault(p.Key, "") != "")
-                .Select(p => MakePeerInfo(p.Key, names[p.Key], p.Value, myIps))
+                .Select(p => MakePeerInfo(p.Key, names[p.Key], counts.GetValueOrDefault(p.Key), p.Value, myIps))
                 .ToList();
         }
     }
 
-    private static PeerInfo MakePeerInfo(string id, string name, Multiaddress[] addresses, List<string> myIps)
+    private static PeerInfo MakePeerInfo(string id, string name, int count, Multiaddress[] addresses, List<string> myIps)
     {
         List<string> ips = addresses
             .Select(a => a.ToString().Split('/'))
@@ -113,7 +114,7 @@ public class Network : IDisposable
 
         string ip = ips.FirstOrDefault() ?? "IP inconnue";
         bool isThisComputer = ips.Any(i => myIps.Contains(i));
-        return new PeerInfo(id, name, ip, isThisComputer);
+        return new PeerInfo(id, name, count, ip, isThisComputer);
     }
 
     private Task<Response> HandleRequest(Request request, ISessionContext context)
@@ -228,6 +229,13 @@ public class Network : IDisposable
         return await session.DialAsync<RequestResponseProtocol<Request, Response>, Request, Response>(request, timeout.Token);
     }
 
+    public async Task RefreshAsync()
+    {
+        List<string> ids;
+        lock (others) { ids = others.Keys.ToList(); }
+        await Task.WhenAll(ids.Select(LoadNameAsync));
+    }
+
     private async Task LoadNameAsync(string peerId)
     {
         lock (others)
@@ -245,6 +253,7 @@ public class Network : IDisposable
             {
                 if (!others.ContainsKey(peerId)) return;
                 names[peerId] = answer.SearchResponse.Name;
+                counts[peerId] = answer.SearchResponse.Songs.Count;
             }
             PeersChanged?.Invoke();
         }
@@ -318,6 +327,7 @@ public class Network : IDisposable
                     {
                         others.Remove(peer.Key);
                         names.Remove(peer.Key);
+                        counts.Remove(peer.Key);
                     }
                     changed = true;
                 }
