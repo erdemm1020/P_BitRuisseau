@@ -37,6 +37,7 @@ public class MainPage : Window
 
     private PeerTable peerTable = new PeerTable();
     private RemoteSongTable remoteTable = new RemoteSongTable();
+    private Button refreshButton = new Button();
     private string[] exploreLines = new string[4];
     private List<PeerInfo> peerList = new List<PeerInfo>();
     private List<Song> remoteSongs = new List<Song>();
@@ -86,8 +87,12 @@ public class MainPage : Window
 
         exploreView.X = 0;
         exploreView.Y = 0;
-        exploreView.Width = Dim.Fill();
+        exploreView.Width = Dim.Fill(16);
         exploreView.Height = 4;
+        refreshButton.Text = "Actualiser";
+        refreshButton.X = Pos.AnchorEnd();
+        refreshButton.Y = 0;
+        refreshButton.Accepted += (sender, e) => RefreshExplore();
         peerTable.Accepted += (sender, e) => OpenPeer();
         remoteTable.Accepted += (sender, e) => ImportSong();
         remoteTable.KeyDown += (sender, key) =>
@@ -102,7 +107,7 @@ public class MainPage : Window
 
         hangupSignal = PosixSignalRegistration.Create(PosixSignal.SIGHUP, context => LeaveNetwork());
         terminateSignal = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => LeaveNetwork());
-        content.Add(folderLabel, musicTable, emptyLabel, exploreView, peerTable, remoteTable, nowPlayingLabel);
+        content.Add(folderLabel, musicTable, emptyLabel, exploreView, peerTable, remoteTable, refreshButton, nowPlayingLabel);
 
         musicTable.KeyBindings.Remove(Key.P.WithCtrl);
 
@@ -251,6 +256,7 @@ public class MainPage : Window
         exploreView.Visible = CurrentTab == 1;
         peerTable.Visible = CurrentTab == 1 && openedPeer is null && peerList.Count > 0;
         remoteTable.Visible = CurrentTab == 1 && openedPeer is not null;
+        refreshButton.Visible = CurrentTab == 1 && network is not null && openedPeer is null;
     }
 
     private void ShowExplore(string? message = null)
@@ -286,7 +292,7 @@ public class MainPage : Window
             ? "Aucune médiathèque trouvée pour le moment, les pairs apparaissent automatiquement."
             : $"{peerList.Count} médiathèque(s) détectée(s)  ·  Tab puis Entrée : consulter";
         SetExploreHeader(
-            $"● Connecté en tant que {Network.MyName}  ·  Ctrl+K : se déconnecter  ·  Ctrl+R : actualiser",
+            $"● Connecté en tant que {Network.MyName}  ·  Ctrl+K : se déconnecter",
             $"Peer ID : {network.MyPeerId}",
             others,
             message);
