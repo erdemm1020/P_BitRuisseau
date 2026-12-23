@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 using BitRuisseau.Lib;
@@ -30,6 +31,11 @@ public class MainPage : Window
     private List<AudioFile> audioFiles = new List<AudioFile>();
     private Label nowPlayingLabel = new Label();
     private string currentTitle = "";
+
+    private Network? network;
+
+    private PosixSignalRegistration? hangupSignal;
+    private PosixSignalRegistration? terminateSignal;
 
 
     public MainPage()
@@ -70,7 +76,14 @@ public class MainPage : Window
 
         musicTable.Accepted += (sender, e) => PlaySelected();
 
-        exploreView.Text = "contenu explorateur";
+        exploreView.X = 0;
+        exploreView.Y = 0;
+        exploreView.Width = Dim.Fill();
+        exploreView.Height = Dim.Fill();
+        ShowExplore();
+
+        hangupSignal = PosixSignalRegistration.Create(PosixSignal.SIGHUP, context => LeaveNetwork());
+        terminateSignal = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context => LeaveNetwork());
         content.Add(folderLabel, musicTable, emptyLabel, exploreView, nowPlayingLabel);
 
         musicTable.KeyBindings.Remove(Key.P.WithCtrl);
@@ -82,6 +95,7 @@ public class MainPage : Window
         shortcutBar.Add(new Shortcut(Key.P.WithCtrl, "Pause/Reprise", () => TogglePause()));
         shortcutBar.Add(new Shortcut(Key.X.WithCtrl, "Arrêter", () => StopPlayback()));
         shortcutBar.Add(new Shortcut(Key.O.WithCtrl, "Dossier", () => ChangeFolder()));
+        shortcutBar.Add(new Shortcut(Key.K.WithCtrl, "Connexion", () => ToggleConnection()));
 
         Add(lateralBar, content, shortcutBar);
 
@@ -154,8 +168,69 @@ public class MainPage : Window
         if (disposing)
         {
             player.Dispose();
+            LeaveNetwork();
+            hangupSignal?.Dispose();
+            terminateSignal?.Dispose();
         }
         base.Dispose(disposing);
+    }
+
+    private void LeaveNetwork()
+    {
+        Network? old = network;
+        network = null;
+        old?.Dispose();
+    }
+
+    private async void ToggleConnection()
+    {
+        if (network is not null)
+        {
+            LeaveNetwork();
+            ShowExplore();
+            return;
+        }
+
+        exploreView.Text = "Connexion en cours...";
+        Network newNetwork = new Network();
+        newNetwork.PeersChanged += () => App?.Invoke(() => ShowExplore());
+
+        try
+        {
+            await newNetwork.ConnectAsync();
+            network = newNetwork;
+        }
+        catch (Exception ex)
+        {
+            newNetwork.Dispose();
+            App?.Invoke(() => exploreView.Text = $"Connexion impossible : {ex.Message}");
+            return;
+        }
+
+        App?.Invoke(() => ShowExplore());
+    }
+
+    private void ShowExplore()
+    {
+        if (network is null)
+        {
+            exploreView.Text = "Vous n'êtes pas connecté.\nAppuyez sur Ctrl+K pour vous connecter.";
+            return;
+        }
+
+        List<string> others = network.GetOthers();
+        string text = $"Connecté (Ctrl+K pour se déconnecter)\nMon peer ID : {network.MyPeerId}\n\n";
+
+        if (others.Count == 0)
+        {
+            text += "Aucun autre pair trouvé pour le moment.";
+        }
+        else
+        {
+            text += $"Autres pairs trouvés ({others.Count}) :\n" + string.Join("\n", others);
+        }
+
+        exploreView.Text = text;
     }
 
     private void LoadStartFolder()
