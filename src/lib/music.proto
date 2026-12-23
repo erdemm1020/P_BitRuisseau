@@ -1,11 +1,10 @@
 syntax = "proto3";
-
 package music.v1;
 
 message Request {
     oneof body {
-        SearchRequest search_request = 1;
-        MusicRequest music_request = 3;
+      SearchRequest search_request = 1;
+      MusicRequest music_request = 3;
     }
 }
 

@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Protobuf Include="music.proto" GrpcServices="None" />
+    <Protobuf Include="lib\music.proto" GrpcServices="None" />
   </ItemGroup>
 
 </Project>
