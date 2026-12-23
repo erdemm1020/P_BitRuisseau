@@ -11,11 +11,12 @@ using Nethermind.Libp2p.Protocols;
 
 namespace BitRuisseau.Lib;
 
-public record PeerInfo(string Id, string Ip, bool IsThisComputer);
+public record PeerInfo(string Id, string Name, string Ip, bool IsThisComputer);
 
 public class Network : IDisposable
 {
     const string ProtocolId = "/bitruisseau/1.0.0";
+    public const string MyName = "Erdem";
     const int ChunkSize = 256 * 1024;
     static readonly string KeyFile = Path.Combine(AppContext.BaseDirectory, ".peerkey");
 
@@ -25,6 +26,7 @@ public class Network : IDisposable
     private bool disposed;
 
     private readonly Dictionary<string, Multiaddress[]> others = new Dictionary<string, Multiaddress[]>();
+    private readonly Dictionary<string, string> names = new Dictionary<string, string>();
 
     public Func<List<AudioFile>> GetMySongs = () => new List<AudioFile>();
 
@@ -56,6 +58,7 @@ public class Network : IDisposable
                 if (!isNew) return;
             }
             PeersChanged?.Invoke();
+            _ = LoadNameAsync(id);
         };
 
         MDnsDiscoveryProtocol mdns = provider.GetRequiredService<MDnsDiscoveryProtocol>();
@@ -91,11 +94,11 @@ public class Network : IDisposable
 
         lock (others)
         {
-            return others.Select(p => MakePeerInfo(p.Key, p.Value, myIps)).ToList();
+            return others.Select(p => MakePeerInfo(p.Key, names.GetValueOrDefault(p.Key, ""), p.Value, myIps)).ToList();
         }
     }
 
-    private static PeerInfo MakePeerInfo(string id, Multiaddress[] addresses, List<string> myIps)
+    private static PeerInfo MakePeerInfo(string id, string name, Multiaddress[] addresses, List<string> myIps)
     {
         List<string> ips = addresses
             .Select(a => a.ToString().Split('/'))
@@ -106,7 +109,7 @@ public class Network : IDisposable
 
         string ip = ips.FirstOrDefault() ?? "IP inconnue";
         bool isThisComputer = ips.Any(i => myIps.Contains(i));
-        return new PeerInfo(id, ip, isThisComputer);
+        return new PeerInfo(id, name == "" ? "(sans nom)" : name, ip, isThisComputer);
     }
 
     private Task<Response> HandleRequest(Request request, ISessionContext context)
@@ -115,7 +118,7 @@ public class Network : IDisposable
 
         if (request.BodyCase == Request.BodyOneofCase.SearchRequest)
         {
-            SearchResponse found = new SearchResponse();
+            SearchResponse found = new SearchResponse { Name = MyName };
             string query = request.SearchRequest.Query;
             foreach (AudioFile audio in mine)
             {
@@ -221,6 +224,26 @@ public class Network : IDisposable
         return await session.DialAsync<RequestResponseProtocol<Request, Response>, Request, Response>(request, timeout.Token);
     }
 
+    private async Task LoadNameAsync(string peerId)
+    {
+        try
+        {
+            Request request = new Request { SearchRequest = new SearchRequest { Query = "" } };
+            Response answer = await AskAsync(peerId, request);
+            if (answer.BodyCase != Response.BodyOneofCase.SearchResponse) return;
+
+            lock (others)
+            {
+                if (!others.ContainsKey(peerId)) return;
+                names[peerId] = answer.SearchResponse.Name;
+            }
+            PeersChanged?.Invoke();
+        }
+        catch (Exception)
+        {
+        }
+    }
+
     private static Song ToSong(AudioFile audio)
     {
         return new Song
@@ -272,10 +295,17 @@ public class Network : IDisposable
                     using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
                     timeout.CancelAfter(TimeSpan.FromSeconds(2));
                     await localPeer!.DialAsync(peer.Value, timeout.Token);
+                    bool knowsName;
+                    lock (others) { knowsName = names.ContainsKey(peer.Key); }
+                    if (!knowsName) await LoadNameAsync(peer.Key);
                 }
                 catch (Exception)
                 {
-                    lock (others) { others.Remove(peer.Key); }
+                    lock (others)
+                    {
+                        others.Remove(peer.Key);
+                        names.Remove(peer.Key);
+                    }
                     changed = true;
                 }
             }

@@ -250,14 +250,14 @@ public class MainPage : Window
         foreach (PeerInfo peer in peerList)
         {
             string where = peer.IsThisComputer ? $"{peer.Ip} (cet ordinateur)" : peer.Ip;
-            exploreItems.Add($"{peer.Id}  -  {where}");
+            exploreItems.Add($"{peer.Name}  -  {where}  -  {peer.Id}");
         }
         if (peerList.Count > 0) exploreList.SelectedItem = 0;
 
         string others = peerList.Count == 0
             ? "Aucun autre pair trouvé pour le moment."
             : $"Autres pairs ({peerList.Count}) - Tab puis Entrée pour voir leur librairie :";
-        exploreView.Text = $"Connecté (Ctrl+K pour se déconnecter)\nMon peer ID : {network.MyPeerId}\n{others}";
+        exploreView.Text = $"Connecté (Ctrl+K pour se déconnecter)\nMon nom : {Network.MyName}\nMon peer ID : {network.MyPeerId}\n{others}";
     }
 
     private void OpenSelected()
@@ -301,7 +301,7 @@ public class MainPage : Window
         }
         if (remoteSongs.Count > 0) exploreList.SelectedItem = 0;
 
-        string title = remoteSongs.Count == 0 ? "Ce pair n'a aucun son" : $"{remoteSongs.Count} son(s) chez {openedPeer!.Ip}";
+        string title = remoteSongs.Count == 0 ? "Ce pair n'a aucun son" : $"{remoteSongs.Count} son(s) chez {openedPeer!.Name}";
         exploreView.Text = $"{title}\nEntrée pour importer, Échap pour revenir\n{message}";
     }
 
